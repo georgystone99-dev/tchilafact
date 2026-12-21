@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>TchilaFact</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root { --primary:#0f766e; --primary-dark:#115e59; --accent:#f59e0b; --bg:#f1f5f9; --card:#fff; --soft:#f8fafc; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; }
+    :root[data-theme="dark"] { --primary:#14b8a6; --primary-dark:#5eead4; --bg:#0b1220; --card:#111a2e; --soft:#16213a; --text:#e5e7eb; --muted:#94a3b8; --border:#1f2a44; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding-bottom:80px; }
+    .top { position:sticky; top:0; z-index:100; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+    header { background:#0f766e; color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:1.3rem; }
+    header span { font-size:.75rem; background:rgba(255,255,255,.2); padding:3px 8px; border-radius:12px; }
+    .banner { width:100%; border:0; background:var(--accent); color:#1e293b; padding:11px 16px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:1rem; font-weight:800; cursor:pointer; }
+    .banner small { font-weight:500; opacity:.8; }
+    .container { max-width:600px; margin:0 auto; padding:14px; }
+    .card { background:var(--card); border-radius:12px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); border:1px solid var(--border); }
+    .card h2,.card h3 { margin-top:0; font-size:1.05rem; color:var(--primary-dark); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--primary); color:#fff; border:none; border-radius:10px; padding:12px 16px; font-size:.95rem; font-weight:600; cursor:pointer; width:100%; }
+    :root[data-theme="dark"] .btn { color:#06201d; }
+    .btn:active { opacity:.85; }
+    .btn-accent { background:var(--accent); color:#1e293b !important; }
+    .btn-outline { background:transparent; border:1.5px solid var(--primary); color:var(--primary); }
+    :root[data-theme="dark"] .btn-outline { color:var(--primary); }
+    .btn-danger { background:var(--danger); color:#fff !important; padding:6px 10px; font-size:.8rem; width:auto; }
+    .btn-sm { padding:8px 12px; font-size:.85rem; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .grid-3 { display:grid; grid-template-columns:1fr 80px; gap:10px; }
+    label { display:block; font-size:.82rem; font-weight:600; color:var(--muted); margin-bottom:4px; margin-top:10px; }
+    input,select { width:100%; padding:11px; border:1px solid var(--border); border-radius:8px; font-size:1rem; background:var(--card); color:var(--text); }
+    input[type=checkbox] { width:auto; }
+    .soft { background:var(--soft); padding:10px; border-radius:8px; margin-top:10px; }
+    details.issuer { background:var(--soft); border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:12px; }
+    details.issuer summary { font-weight:700; cursor:pointer; color:var(--primary-dark); }
+    .mic-box { text-align:center; background:linear-gradient(135deg,#0f766e,#0d9488); color:#fff; padding:18px; border-radius:14px; margin-bottom:14px; }
+    .mic-btn { width:68px; height:68px; border-radius:50%; background:var(--accent); border:4px solid rgba(255,255,255,.4); font-size:1.8rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-bottom:8px; box-shadow:0 4px 12px rgba(0,0,0,.25); }
+    .mic-btn.recording { background:#ef4444; animation:pulse 1s infinite; }
+    @keyframes pulse { 50% { transform:scale(1.08); } }
+    .nav-bar { position:fixed; bottom:0; left:0; right:0; background:var(--card); display:flex; border-top:1px solid var(--border); z-index:100; }
+    .nav-item { flex:1; text-align:center; padding:10px 4px; font-size:.78rem; color:var(--muted); cursor:pointer; font-weight:600; border:none; background:none; border-top:3px solid transparent; }
+    .nav-item.active { color:var(--primary); border-top-color:var(--primary); }
+    .nav-mic { background:var(--accent); color:#1e293b; border-top-color:var(--accent); }
+    .nav-mic.recording { background:#ef4444; color:#fff; border-top-color:#ef4444; }
+    .tabs { display:flex; gap:6px; margin-bottom:8px; }
+    .tab { flex:1; padding:8px; border:1.5px solid var(--primary); background:transparent; color:var(--primary); border-radius:8px; font-weight:600; font-size:.85rem; cursor:pointer; }
+    .tab.on { background:var(--primary); color:#fff; }
+    :root[data-theme="dark"] .tab.on { color:#06201d; }
+    .view { display:none; } .view.active { display:block; }
+    .contact-item { display:flex; justify-content:space-between; align-items:center; padding:12px; border-bottom:1px solid var(--border); cursor:pointer; gap:8px; }
+    .contact-item:last-child { border-bottom:none; }
+    .badge { font-size:.72rem; padding:3px 8px; border-radius:6px; font-weight:600; white-space:nowrap; }
+    .badge-bail { background:#fef3c7; color:#92400e; } .badge-comm { background:#dbeafe; color:#1e40af; }
+    .line-row { background:var(--soft); padding:10px; border-radius:8px; margin-bottom:8px; border-left:4px solid var(--primary); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .muted { color:var(--muted); font-size:.85rem; }
+    .empty { color:var(--muted); font-size:.9rem; text-align:center; padding:10px; }
+    .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 16px; border-radius:10px; font-size:.9rem; z-index:300; display:none; max-width:90%; text-align:center; }
+    .overlay { display:none; position:fixed; inset:0; background:#e2e8f0; z-index:200; overflow:auto; }
+    .overlay.open { display:block; }
+    .doc-bar { display:flex; gap:10px; padding:10px; background:#fff; position:sticky; top:0; border-bottom:1px solid #e2e8f0; }
+    #print-area { --border:#e2e8f0; --muted:#555; --primary:#0f766e; --primary-dark:#115e59; background:#fff; max-width:700px; margin:12px auto; padding:24px; color:#000; }
+    #print-area h1 { margin:0 0 4px; font-size:1.4rem; color:#115e59; }
+    #print-area table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.9rem; }
+    #print-area th { background:#f1f5f9; text-align:left; padding:8px; border-bottom:2px solid #0f766e; }
+    #print-area td { padding:8px; border-bottom:1px solid #e2e8f0; }
+    #print-area .r { text-align:right; } #print-area .tot { margin-top:14px; text-align:right; line-height:1.7; }
+    @media print { body { background:#fff; padding:0; } .no-print { display:none !important; } .overlay { position:static !important; display:block !important; overflow:visible !important; background:#fff; } #print-area { margin:0; max-width:none; padding:0; } }
+  </style>
+</head>
+<body>
+
+<div class="top no-print">
+  <header><h1>TchilaFact</h1><span>Bêta Mobile</span></header>
+</div>
+
+<div class="container no-print">
+
+  <!-- ACCUEIL -->
+  <div id="view-home" class="view active">
+    <div class="mic-box">
+      <button id="global-mic" class="mic-btn" onclick="startGlobalVoice(this)">🎙️</button>
+      <div style="font-weight:700; font-size:1.05rem;">Commande Vocale Rapide</div>
+      <div id="voice-status" style="font-size:.85rem; opacity:.9; margin-top:4px;">Appuie et dis ex :<em> "Gérôme 120 000"</em></div>
+    </div>
+    <button class="btn btn-outline" style="margin-bottom:10px;" onclick="switchView('view-directory')">📒 Répertoire</button>
+    <button id="express-banner" class="banner" style="border-radius:12px; margin-bottom:14px;" onclick="switchView('view-express')">
+      <b>⚡</b><span>Facture Express</span><small>Créer une facture en une minute</small>
+    </button>
+    <div class="card"><h3>Derniers contacts actifs</h3><div id="home-recent-contacts"></div></div>
+  </div>
+
+  <!-- FACTURE EXPRESS -->
+  <div id="view-express" class="view">
+    <div class="card">
+      <h2>⚡ Facture Express</h2>
+      <div class="grid-2">
+        <div><label>Date (Auto)</label><input type="date" id="exp-date" /></div>
+        <div><label>N° Facture</label><input type="text" id="exp-num" /></div>
+      </div>
+      <label>Nom du Client (ou Entreprise)</label>
+      <input type="text" id="exp-client" placeholder="Ex: M. Kamga / Éts Douala" />
+      <label>NIU Client (Optionnel)</label>
+      <input type="text" id="exp-niu" placeholder="Ex: M012345678901A" />
+      <div id="exp-issuer"></div>
+
+      <hr style="border:0; border-top:1px solid var(--border); margin:14px 0;">
+      <h3>Articles / Prestations</h3>
+      <div id="exp-items-list"></div>
+      <div class="soft">
+        <label style="margin-top:0;">Article / Désignation</label>
+        <input type="text" id="exp-art-name" placeholder="Ex: Sac de riz 50kg" />
+        <div class="grid-3">
+          <div><label>Prix unitaire <span class="cur"></span></label><input type="number" id="exp-art-price" inputmode="numeric" placeholder="Ex: 25000" /></div>
+          <div><label>Qté</label><input type="number" id="exp-art-qty" inputmode="numeric" value="1" min="1" /></div>
+        </div>
+        <button class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="addExpressItem()">+ Ajouter cet article</button>
+      </div>
+      <div style="margin-top:14px; display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="exp-tva" onchange="renderExpressItems()" />
+        <label for="exp-tva" style="margin:0;">Appliquer la TVA <span class="tvarate"></span></label>
+      </div>
+      <div id="exp-totals" style="margin-top:12px; font-weight:700; text-align:right; font-size:1.1rem;"></div>
+      <div class="grid-2" style="margin-top:14px;">
+        <button class="btn btn-accent" onclick="generateExpressInvoice()">📄 Voir Facture / PDF</button>
+        <button class="btn btn-outline" onclick="exportExpressExcel()">📊 Export Excel</button>
+      </div>
+      <button class="btn btn-sm btn-outline" style="margin-top:10px; border-color:var(--danger); color:var(--danger);" onclick="resetExpress()">Nouvelle facture (vider)</button>
+    </div>
+  </div>
+
+  <!-- RÉPERTOIRE -->
+  <div id="view-directory" class="view">
+    <div class="card">
+      <h2>➕ Nouveau Contact</h2>
+      <label>Nom du contact</label>
+      <input type="text" id="new-c-name" placeholder="Ex: Gérôme" />
+      <div class="muted" style="margin-top:6px;">Tu choisiras le mode (bail ou commerce) juste après l'enregistrement.</div>
+      <label>Téléphone (Optionnel)</label>
+      <input type="tel" id="new-c-phone" placeholder="Ex: 699 00 00 00" />
+      <button class="btn" style="margin-top:14px;" onclick="addContact()">Enregistrer dans le répertoire</button>
+    </div>
+    <div class="card">
+      <h2>📒 Mon Répertoire</h2>
+      <div id="dir-tabs" class="tabs"></div>
+      <input type="search" id="dir-search" placeholder="Rechercher un nom…" oninput="renderDirectory()" style="margin-bottom:8px;" />
+      <div id="directory-list"></div>
+    </div>
+  </div>
+
+  <!-- FICHE DÉTAIL -->
+  <div id="view-detail" class="view">
+    <button class="btn btn-sm btn-outline" style="width:auto; margin-bottom:10px;" onclick="switchView('view-directory')">← Retour répertoire</button>
+    <div id="detail-header" class="card"></div>
+    <div id="detail-mode" class="card"></div>
+    <div class="card needs-mode">
+      <h3>Ajouter une entrée</h3>
+      <button class="btn btn-accent" style="margin-bottom:10px;" onclick="startContactVoice()">🎙️ Dicter pour cette fiche</button>
+      <div id="detail-form"></div>
+    </div>
+    <div class="card needs-mode"><h3>Historique des lignes</h3><div id="detail-lines"></div></div>
+    <div class="card needs-mode"><h3>Infos de la facture</h3><div class="muted">Entreprise qui émet ce document (propre à cette fiche).</div><div id="detail-issuer"></div></div>
+    <div class="card needs-mode" id="detail-actions"></div>
+  </div>
+
+  <!-- RÉGLAGES -->
+  <div id="view-settings" class="view"><div id="settings-body"></div></div>
+
+</div>
+
+<nav class="nav-bar no-print">
+  <button class="nav-item active" data-view="view-home" onclick="switchView('view-home')">🏠<br>Accueil</button>
+  <button class="nav-item" data-view="view-directory" onclick="switchView('view-directory')">📒<br>Répertoire</button>
+  <button class="nav-item" data-view="view-settings" onclick="switchView('view-settings')">⚙️<br>Réglages</button>
+  <button id="nav-mic" class="nav-item nav-mic" aria-label="Commande vocale" onclick="startGlobalVoice(this)">🎙️<br>Voix</button>
+</nav>
+
+<div id="toast" class="toast no-print"></div>
+
+<div id="doc-overlay" class="overlay">
+  <div class="doc-bar no-print">
+    <button class="btn btn-sm btn-outline" onclick="closeDoc()">← Fermer</button>
+    <button class="btn btn-sm" onclick="window.print()">🖨️ Imprimer / PDF</button>
+  </div>
+  <div id="print-area"></div>
+</div>
+
+<script>
+/* ================== OUTILS ================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('fr-FR');
+const today = () => new Date().toLocaleDateString('en-CA');
+const frDate = d => { const p = String(d).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; };
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Impossible d'enregistrer"); } };
+
+/* ================== LANGUE FR / EN ================== */
+const EN = {
+  'Bêta Mobile':'Mobile Beta','Facture Express':'Express Invoice','Créer une facture en une minute':'Create an invoice in one minute',
+  'Commande Vocale Rapide':'Quick Voice Command','Appuie et dis ex :':'Tap and say e.g.:','📒 Répertoire':'📒 Directory',
+  'Derniers contacts actifs':'Recent contacts','⚡ Facture Express':'⚡ Express Invoice','Date (Auto)':'Date (Auto)','N° Facture':'Invoice No.',
+  'Nom du Client (ou Entreprise)':'Customer name (or company)','NIU Client (Optionnel)':'Customer tax ID (optional)',
+  'Articles / Prestations':'Items / Services','Article / Désignation':'Item / Description','Prix unitaire':'Unit price','Qté':'Qty',
+  '+ Ajouter cet article':'+ Add this item','Appliquer la TVA':'Apply VAT','📄 Voir Facture / PDF':'📄 View Invoice / PDF',
+  '📊 Export Excel':'📊 Export Excel','Nouvelle facture (vider)':'New invoice (clear)','➕ Nouveau Contact':'➕ New Contact',
+  'Type de fiche':'Record type','🏠 Locataire (Fiche de Bail)':'🏠 Tenant (Lease record)','🛒 Client Commercial (Articles & Prix)':'🛒 Business customer (Items & prices)',
+  'Nom du Locataire / Client':'Tenant / Customer name','Nom du Bailleur (En-tête de la fiche)':'Landlord name (record header)',
+  'Téléphone (Optionnel)':'Phone (optional)','Enregistrer dans le répertoire':'Save to directory','📒 Mon Répertoire':'📒 My Directory',
+  '← Retour répertoire':'← Back to directory','Ajouter une entrée':'Add an entry','🎙️ Dicter pour cette fiche':'🎙️ Dictate for this record',
+  'Historique des lignes':'Line history','Infos de la facture':'Invoice details',
+  'Entreprise qui émet ce document (propre à cette fiche).':'Business issuing this document (specific to this record).',
+  'Accueil':'Home','Voix':'Voice','Nom du contact':'Contact name',"Tu choisiras le mode (bail ou commerce) juste après l'enregistrement.":'You will choose the mode (lease or retail) right after saving.',
+  'Tous':'All','Locataires':'Tenants','Clients':'Customers','Mode à choisir':'Choose mode','Choisis le mode de cette fiche':"Choose this record's mode",
+  'Bail : suivi des loyers payés. Commerce : articles, quantités et prix.':'Lease: tracks rent paid. Retail: items, quantities and prices.',
+  '🏠 Locataire (Bail)':'🏠 Tenant (Lease)','🛒 Client commercial':'🛒 Business customer','🔄 Changer le mode':'🔄 Change mode','Montant dicté en attente':'Dictated amount pending','Répertoire':'Directory','Réglages':'Settings','← Fermer':'← Close','🖨️ Imprimer / PDF':'🖨️ Print / PDF',
+  'Mon entreprise (émetteur)':'My business (issuer)',"Nom de l'entreprise":'Business name','NIU':'Tax ID','Téléphone':'Phone','Adresse':'Address',
+  'Mention en bas de facture':'Footer note','Rechercher un nom…':'Search a name…','Aucun contact.':'No contacts.',
+  "Aucun contact pour l'instant. Ajoute-en dans le Répertoire.":'No contacts yet. Add some in the Directory.','Aucun article ajouté.':'No items added.',
+  "Aucune ligne pour l'instant.":'No lines yet.','Bail':'Lease','Commerce':'Retail','Bailleur':'Landlord','Tél':'Phone','Total':'Total','Locataire':'Tenant','Client':'Customer',
+  'Désignation':'Description','Article':'Item','Montant payé':'Amount paid','Prix unitaire':'Unit price','+ Ajouter':'+ Add','Loyer':'Rent','Achat':'Purchase',
+  '📄 Voir la fiche':'📄 View record','📄 Voir facture':'📄 View invoice','🗑️ Supprimer cette fiche':'🗑️ Delete this record',
+  'FACTURE':'INVOICE','FICHE DE BAIL — REÇUS DE LOYER':'LEASE RECORD — RENT RECEIPTS','Date':'Date','Montant':'Amount','P.U.':'Unit price',
+  'Total HT':'Subtotal','TVA':'VAT','TOTAL':'TOTAL','TOTAL TTC':'TOTAL incl. VAT','Client comptant':'Walk-in customer','Facture':'Invoice',
+  'Fiche':'Record','Ex: M. Kamga / Éts Douala':'E.g. Mr. Kamga / Douala Ltd','Ex: Sac de riz 50kg':'E.g. 50kg bag of rice','Ex: Gérôme':'E.g. Jerome',
+  'Ex: M. Mbarga (Propriétaire)':'E.g. Mr. Mbarga (Owner)','Ex: Loyer Janvier 2027':'E.g. January 2027 rent',"Ex: Éts Tchila & Fils":'E.g. Tchila & Sons',
+  'Ex: Douala, Akwa':'E.g. Douala, Akwa','Ex: Paiement Orange Money : 699 00 00 00':'E.g. Orange Money payment: 699 00 00 00',
+  'Appliquer la TVA':'Apply VAT','Appearance':'Appearance','Apparence':'Appearance','Mode':'Mode','Clair (jour)':'Light (day)','Sombre (nuit)':'Dark (night)',
+  'Automatique':'Automatic','Taille du texte':'Text size','Normale':'Normal','Grande':'Large','Langue':'Language','Facturation':'Invoicing','Devise':'Currency',
+  'Taux de TVA (%)':'VAT rate (%)','Préfixe des factures':'Invoice prefix','TVA activée par défaut':'VAT on by default','Données':'Data',
+  'Tes données restent dans ce navigateur. Fais une sauvegarde de temps en temps.':'Your data stays in this browser. Back it up from time to time.',
+  'Télécharger la sauvegarde':'Download backup','Restaurer une sauvegarde':'Restore a backup','⚙️ Réglages':'⚙️ Settings',
+  'Les infos de ton entreprise (NIU, adresse…) se règlent dans Facture Express et dans chaque fiche du répertoire.':'Your business details (tax ID, address…) are set in Express Invoice and in each directory record.',
+  'Entre un nom.':'Enter a name.','Contact enregistré ✅':'Contact saved ✅','Entre un article et un prix.':'Enter an item and a price.',
+  'Ajoute au moins un article.':'Add at least one item.','Aucune ligne à afficher.':'No lines to show.','Aucune ligne à exporter.':'No lines to export.',
+  'Entre une désignation et un montant.':'Enter a description and an amount.','Réglages enregistrés ✅':'Saved ✅','Sauvegarde restaurée ✅':'Backup restored ✅',
+  'Fichier de sauvegarde invalide.':'Invalid backup file.','Vider la facture en cours ?':'Clear the current invoice?',
+  "🎙️ Je t'écoute…":'🎙️ Listening…','Annulé.':'Cancelled.',"Micro indisponible, réessaie.":'Microphone unavailable, try again.',
+  "La dictée vocale n'est pas disponible sur ce navigateur. Utilise Google Chrome.":'Voice dictation is not available in this browser. Use Google Chrome.',
+  "Micro refusé : autorise-le dans les réglages du navigateur.":'Microphone blocked: allow it in your browser settings.'
+};
+const T = s => (settings.lang === 'en' && EN[s]) ? EN[s] : s;
+
+function applyLang() {
+  const en = settings.lang === 'en';
+  document.documentElement.lang = settings.lang;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const p = n.parentNode;
+    if (!p || p.tagName === 'SCRIPT' || p.closest('#print-area')) continue;
+    if (n._fr === undefined) {
+      const k = n.nodeValue.trim();
+      if (!k || !EN[k]) continue;
+      n._fr = n.nodeValue; n._k = k;
+    }
+    n.nodeValue = en ? n._fr.replace(n._k, EN[n._k]) : n._fr;
+  }
+  document.querySelectorAll('[placeholder]').forEach(e => {
+    if (e._ph === undefined) { if (!EN[e.getAttribute('placeholder')]) return; e._ph = e.getAttribute('placeholder'); }
+    e.setAttribute('placeholder', en ? EN[e._ph] : e._ph);
+  });
+}
+
+/* ================== DONNÉES & RÉGLAGES ================== */
+const DEFAULTS = { theme: 'light', lang: 'fr', size: 'normal', currency: 'FCFA', tva: 19.25, prefix: 'F', defTva: false };
+let settings = Object.assign({}, DEFAULTS, load('tf_prefs', {}));
+let contacts = load('tf_contacts', []);
+let counter = load('tf_counter', 0);
+let expIssuer = load('tf_issuer_express', {});
+let expItems = [], currentId = null;
+
+const money = n => fmt(n) + ' ' + settings.currency;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const nextNum = () => (settings.prefix || 'F') + '-' + new Date().getFullYear() + '-' + String(counter + 1).padStart(4, '0');
+const lineTotal = l => (l.qty || 1) * l.price;
+const sumLines = lines => lines.reduce((a, l) => a + lineTotal(l), 0);
+const getContact = id => contacts.find(c => c.id === id);
+const rateTxt = () => String(settings.tva).replace('.', ',') + ' %';
+function totalsOf(lines, withTva) {
+  const ht = sumLines(lines), tva = withTva ? Math.round(ht * settings.tva / 100) : 0;
+  return { ht, tva, ttc: ht + tva };
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = T(msg); t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+function applyTheme() {
+  const dark = settings.theme === 'dark' || (settings.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0b1220' : '#0f766e';
+  document.documentElement.style.fontSize = settings.size === 'large' ? '18px' : '16px';
+}
+function updateLabels() {
+  document.querySelectorAll('.cur').forEach(e => e.textContent = '(' + settings.currency + ')');
+  document.querySelectorAll('.tvarate').forEach(e => e.textContent = '(' + rateTxt() + ')');
+}
+function refreshAll() {
+  applyTheme(); updateLabels();
+  renderHome(); renderDirectory(); renderExpressItems(); renderSettings();
+  if (currentId && getContact(currentId)) renderDetail();
+  applyLang();
+}
+function setPref(k, v) {
+  settings[k] = v; save('tf_prefs', settings);
+  if (k === 'prefix') $('exp-num').value = nextNum();
+  refreshAll();
+}
+
+/* ================== INFOS ENTREPRISE (par fiche) ================== */
+const IF = [
+  ['company', "Nom de l'entreprise", 'Ex: Éts Tchila & Fils'], ['niu', 'NIU', 'Ex: M012345678901A'],
+  ['phone', 'Téléphone', 'Ex: 699 00 00 00'], ['address', 'Adresse', 'Ex: Douala, Akwa'],
+  ['footer', 'Mention en bas de facture', 'Ex: Paiement Orange Money : 699 00 00 00']
+];
+function issuerBox(p, o, fn, open) {
+  return '<details class="issuer"' + (open ? ' open' : '') + '><summary>Mon entreprise (émetteur)</summary>' +
+    IF.map(f => '<label>' + f[1] + '</label><input type="text" id="' + p + '-' + f[0] + '" value="' + esc(o[f[0]] || '') + '" placeholder="' + f[2] + '" oninput="' + fn + '()">').join('') + '</details>';
+}
+const readIssuer = p => { const o = {}; IF.forEach(f => o[f[0]] = $(p + '-' + f[0]).value.trim()); return o; };
+const hasIssuer = o => o && Object.values(o).some(v => v);
+function saveExpIssuer() { expIssuer = readIssuer('ei'); save('tf_issuer_express', expIssuer); }
+function saveContactIssuer() {
+  const c = getContact(currentId); if (!c) return;
+  c.issuer = readIssuer('ci'); save('tf_contacts', contacts);
+}
+
+/* ================== NAVIGATION ================== */
+function switchView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $(id).classList.add('active');
+  const navId = id === 'view-detail' ? 'view-directory' : id;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === navId));
+  if (id === 'view-home') renderHome();
+  if (id === 'view-express') initExpress();
+  if (id === 'view-directory') renderDirectory();
+  if (id === 'view-settings') renderSettings();
+  applyLang(); window.scrollTo(0, 0);
+}
+
+/* ================== VOIX ================== */
+function parseVoice(t) {
+  const m = t.match(/(\d[\d\s]*\d|\d)(\s*(mille|thousand|k)\b)?/i);
+  if (!m) return { label: t.trim(), amount: null };
+  let amount = parseInt(m[1].replace(/\s/g, ''), 10);
+  if (m[2]) amount *= 1000;
+  const label = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\b(francs?|fcfa|cfa|euros?|dollars?)\b/gi, '').replace(/\s+/g, ' ').trim();
+  return { label, amount };
+}
+function listen(btn, onText, onStatus) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert(T("La dictée vocale n'est pas disponible sur ce navigateur. Utilise Google Chrome.")); return; }
+  const r = new SR();
+  r.lang = settings.lang === 'en' ? 'en-US' : 'fr-FR'; r.interimResults = false; r.maxAlternatives = 1;
+  r.onstart = () => { btn.classList.add('recording'); onStatus(T("🎙️ Je t'écoute…")); };
+  r.onend = () => btn.classList.remove('recording');
+  r.onerror = e => onStatus(e.error === 'not-allowed' ? T('Micro refusé : autorise-le dans les réglages du navigateur.') : 'Mic: ' + e.error);
+  r.onresult = e => onText(e.results[0][0].transcript);
+  try { r.start(); } catch (err) { onStatus(T('Micro indisponible, réessaie.')); }
+}
+function startGlobalVoice(btn) {
+  const status = { set textContent(m) { $('voice-status').textContent = m; toast(m); } };
+  listen(btn || $('nav-mic'), text => {
+    const p = parseVoice(text);
+    if (p.amount == null || !p.label) { status.textContent = '❓ « ' + text + ' »'; return; }
+    const sp = norm(p.label);
+    let c = contacts.find(x => norm(x.name) === sp) || contacts.find(x => sp.includes(norm(x.name)) || norm(x.name).includes(sp));
+    if (!c) {
+      if (!confirm(settings.lang === 'en' ? '"' + p.label + '" is not in the directory. Create it?' : '« ' + p.label + " » n'est pas dans le répertoire. Le créer ?")) { status.textContent = T('Annulé.'); return; }
+      c = { id: uid(), type: null, name: p.label, bailleur: '', phone: '', lines: [], issuer: {}, updated: Date.now() };
+      contacts.push(c);
+    }
+    if (!c.type) c.pending = (c.pending || 0) + p.amount;
+    else c.lines.push({ id: uid(), date: today(), label: T(c.type === 'bail' ? 'Loyer' : 'Achat'), qty: 1, price: p.amount });
+    c.updated = Date.now(); save('tf_contacts', contacts);
+    status.textContent = '✅ ' + c.name + ' : ' + money(p.amount);
+    renderHome(); renderDirectory(); if (currentId === c.id) renderDetail(); applyLang();
+    if (!c.type) openContact(c.id);
+  }, msg => { status.textContent = msg; });
+}
+function startContactVoice() {
+  const c = getContact(currentId); if (!c) return;
+  listen(document.querySelector('#view-detail .btn-accent'), text => {
+    const p = parseVoice(text);
+    if (p.amount == null) { toast('« ' + text + ' »'); return; }
+    addLineToContact(c, p.label || T(c.type === 'bail' ? 'Loyer' : 'Article'), 1, p.amount);
+  }, msg => toast(msg));
+}
+
+/* ================== ACCUEIL ================== */
+function contactRow(c) {
+  const b = c.type === 'bail' ? ['badge-bail', 'Bail'] : c.type === 'commerce' ? ['badge-comm', 'Commerce'] : ['badge-bail', 'Mode à choisir'];
+  return '<div class="contact-item" onclick="openContact(\'' + c.id + '\')"><div><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.phone || '') + '</div></div>' +
+    '<div style="text-align:right"><span class="badge ' + b[0] + '">' + T(b[1]) + '</span><div class="muted">' + money(sumLines(c.lines)) + '</div></div></div>';
+}
+function renderHome() {
+  const list = contacts.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
+  $('home-recent-contacts').innerHTML = list.length ? list.map(contactRow).join('') : '<div class="empty">' + T("Aucun contact pour l'instant. Ajoute-en dans le Répertoire.") + '</div>';
+}
+
+/* ================== FACTURE EXPRESS ================== */
+function initExpress() {
+  if (!$('exp-issuer').innerHTML) $('exp-issuer').innerHTML = issuerBox('ei', expIssuer, 'saveExpIssuer', !hasIssuer(expIssuer));
+  if (!$('exp-date').value) { $('exp-date').value = today(); $('exp-tva').checked = !!settings.defTva; }
+  if (!$('exp-num').value) $('exp-num').value = nextNum();
+  renderExpressItems();
+}
+function addExpressItem() {
+  const name = $('exp-art-name').value.trim(), price = parseFloat($('exp-art-price').value), qty = parseInt($('exp-art-qty').value, 10) || 1;
+  if (!name || isNaN(price) || price < 0) { toast('Entre un article et un prix.'); return; }
+  expItems.push({ label: name, qty, price });
+  $('exp-art-name').value = ''; $('exp-art-price').value = ''; $('exp-art-qty').value = 1;
+  renderExpressItems();
+}
+function removeExpressItem(i) { expItems.splice(i, 1); renderExpressItems(); }
+function renderExpressItems() {
+  $('exp-items-list').innerHTML = expItems.length ? expItems.map((l, i) =>
+    '<div class="line-row"><div><strong>' + esc(l.label) + '</strong><div class="muted">' + l.qty + ' × ' + fmt(l.price) + ' = ' + money(lineTotal(l)) +
+    '</div></div><button class="btn btn-danger" onclick="removeExpressItem(' + i + ')">✕</button></div>').join('') : '<div class="empty">' + T('Aucun article ajouté.') + '</div>';
+  const on = $('exp-tva').checked, t = totalsOf(expItems, on);
+  $('exp-totals').innerHTML = on ? T('Total HT') + ' : ' + money(t.ht) + '<br>' + T('TVA') + ' : ' + money(t.tva) + '<br>' + T('TOTAL TTC') + ' : ' + money(t.ttc) : T('TOTAL') + ' : ' + money(t.ttc);
+  updateLabels(); applyLang();
+}
+function resetExpress() {
+  if (expItems.length && !confirm(T('Vider la facture en cours ?'))) return;
+  expItems = []; $('exp-client').value = ''; $('exp-niu').value = '';
+  $('exp-date').value = today(); $('exp-num').value = nextNum(); $('exp-tva').checked = !!settings.defTva;
+  renderExpressItems();
+}
+function generateExpressInvoice() {
+  if (!expItems.length) { toast('Ajoute au moins un article.'); return; }
+  const num = $('exp-num').value.trim() || nextNum();
+  if (num === nextNum()) { counter++; save('tf_counter', counter); }
+  showDoc({ mode: 'facture', title: 'FACTURE', num, date: $('exp-date').value || today(), client: $('exp-client').value.trim() || T('Client comptant'),
+    niu: $('exp-niu').value.trim(), lines: expItems, tva: $('exp-tva').checked, issuer: expIssuer });
+}
+function exportExpressExcel() {
+  if (!expItems.length) { toast('Ajoute au moins un article.'); return; }
+  const on = $('exp-tva').checked, t = totalsOf(expItems, on);
+  const rows = [[T('Facture'), $('exp-num').value], [T('Date'), $('exp-date').value], [T('Client'), $('exp-client').value], [], [T('Désignation'), T('Qté'), T('Prix unitaire'), T('Total')]];
+  expItems.forEach(l => rows.push([l.label, l.qty, l.price, lineTotal(l)]));
+  rows.push([], ['', '', T('Total HT'), t.ht]);
+  if (on) rows.push(['', '', T('TVA') + ' ' + rateTxt(), t.tva]);
+  rows.push(['', '', T('TOTAL'), t.ttc]);
+  exportXlsx('facture-' + ($('exp-num').value || 'express'), T('Facture'), rows);
+}
+function exportXlsx(name, sheet, rows) {
+  if (typeof XLSX === 'undefined') { alert("Excel export not loaded. Check your internet connection and reload."); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), sheet);
+  XLSX.writeFile(wb, name.replace(/[^\w-]+/g, '_') + '.xlsx');
+}
+
+/* ================== RÉPERTOIRE ================== */
+function addContact() {
+  const name = $('new-c-name').value.trim();
+  if (!name) { toast('Entre un nom.'); return; }
+  const c = { id: uid(), type: null, name, bailleur: '', phone: $('new-c-phone').value.trim(), lines: [], issuer: {}, updated: Date.now() };
+  contacts.push(c); save('tf_contacts', contacts);
+  $('new-c-name').value = ''; $('new-c-phone').value = '';
+  openContact(c.id);
+}
+let dirTab = 'all';
+function setDirTab(t) { dirTab = t; renderDirectory(); }
+function renderDirectory() {
+  const q = norm($('dir-search').value);
+  $('dir-tabs').innerHTML = [['all', 'Tous'], ['bail', 'Locataires'], ['commerce', 'Clients']].map(t =>
+    '<button class="tab' + (dirTab === t[0] ? ' on' : '') + '" onclick="setDirTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('');
+  const list = contacts.filter(c => (dirTab === 'all' || c.type === dirTab) && (!q || norm(c.name).includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  $('directory-list').innerHTML = list.length ? list.map(contactRow).join('') : '<div class="empty">' + T('Aucun contact.') + '</div>';
+  applyLang();
+}
+
+/* ================== FICHE DÉTAIL ================== */
+function saveBailleur(v) { const c = getContact(currentId); if (c) { c.bailleur = v.trim(); save('tf_contacts', contacts); } }
+function setMode(m) {
+  const c = getContact(currentId); if (!c) return;
+  c.type = m; c.updated = Date.now();
+  if (c.pending) { c.lines.push({ id: uid(), date: today(), label: T(m === 'bail' ? 'Loyer' : 'Achat'), qty: 1, price: c.pending }); delete c.pending; }
+  save('tf_contacts', contacts); renderDetail(); renderDirectory(); renderHome();
+}
+function changeMode() {
+  const c = getContact(currentId); if (!c) return;
+  if (confirm(settings.lang === 'en' ? 'Change the mode of this record?' : 'Changer le mode de cette fiche ?')) setMode(c.type === 'bail' ? 'commerce' : 'bail');
+}
+function openContact(id) { currentId = id; switchView('view-detail'); renderDetail(); }
+function renderDetail() {
+  const c = getContact(currentId); if (!c) return;
+  const bail = c.type === 'bail';
+  document.querySelectorAll('#view-detail .needs-mode').forEach(e => e.style.display = c.type ? '' : 'none');
+  $('detail-mode').style.display = c.type ? 'none' : '';
+  $('detail-mode').innerHTML = '<h3>Choisis le mode de cette fiche</h3><div class="muted" style="margin-bottom:10px;">Bail : suivi des loyers payés. Commerce : articles, quantités et prix.</div>' +
+    '<div class="grid-2"><button class="btn" onclick="setMode(\'bail\')">🏠 Locataire (Bail)</button><button class="btn btn-outline" onclick="setMode(\'commerce\')">🛒 Client commercial</button></div>' +
+    (c.pending ? '<div class="muted" style="margin-top:10px;">' + T('Montant dicté en attente') + ' : ' + money(c.pending) + '</div>' : '');
+  $('detail-header').innerHTML = '<h2>' + esc(c.name) + (c.type ? ' <span class="badge ' + (bail ? 'badge-bail' : 'badge-comm') + '">' + T(bail ? 'Bail' : 'Commerce') + '</span>' : '') + '</h2>' +
+    (bail ? '<label>' + T('Bailleur') + '</label><input type="text" value="' + esc(c.bailleur || '') + '" placeholder="Ex: M. Mbarga (Propriétaire)" oninput="saveBailleur(this.value)">' : '') +
+    '<div class="muted">' + T('Tél') + ' : ' + esc(c.phone || '—') + '</div><div style="margin-top:8px; font-weight:700;">' + T('Total') + ' : ' + money(sumLines(c.lines)) + '</div>';
+  $('detail-form').innerHTML = bail
+    ? '<label>Désignation</label><input type="text" id="dl-label" placeholder="Ex: Loyer Janvier 2027" /><label>Montant payé <span class="cur"></span></label><input type="number" id="dl-price" inputmode="numeric" />' +
+      '<button class="btn btn-sm" style="margin-top:10px;" onclick="addLineManual()">+ Ajouter</button>'
+    : '<label>Article</label><input type="text" id="dl-label" placeholder="Ex: Sac de riz 50kg" /><div class="grid-3"><div><label>Prix unitaire <span class="cur"></span></label><input type="number" id="dl-price" inputmode="numeric" /></div>' +
+      '<div><label>Qté</label><input type="number" id="dl-qty" inputmode="numeric" value="1" min="1" /></div></div><button class="btn btn-sm" style="margin-top:10px;" onclick="addLineManual()">+ Ajouter</button>';
+  $('detail-lines').innerHTML = c.lines.length ? c.lines.slice().reverse().map(l =>
+    '<div class="line-row"><div><strong>' + esc(l.label) + '</strong><div class="muted">' + frDate(l.date) + (bail ? '' : ' · ' + l.qty + ' × ' + fmt(l.price)) + '</div></div>' +
+    '<div style="display:flex; align-items:center; gap:8px;"><strong>' + money(lineTotal(l)) + '</strong><button class="btn btn-danger" onclick="removeLine(\'' + l.id + '\')">✕</button></div></div>').join('')
+    : '<div class="empty">' + T("Aucune ligne pour l'instant.") + '</div>';
+  $('detail-issuer').innerHTML = issuerBox('ci', c.issuer || {}, 'saveContactIssuer', false);
+  $('detail-actions').innerHTML = (bail ? '' : '<div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;"><input type="checkbox" id="detail-tva" ' + (settings.defTva ? 'checked' : '') + '><label for="detail-tva" style="margin:0;">Appliquer la TVA <span class="tvarate"></span></label></div>') +
+    '<div class="grid-2"><button class="btn btn-accent" onclick="viewContactDoc()">' + (bail ? '📄 Voir la fiche' : '📄 Voir facture') + '</button><button class="btn btn-outline" onclick="exportContactExcel()">📊 Export Excel</button></div>' +
+    '<button class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="changeMode()">🔄 Changer le mode</button><button class="btn btn-sm btn-outline" style="margin-top:10px; border-color:var(--danger); color:var(--danger);" onclick="deleteContact()">🗑️ Supprimer cette fiche</button>';
+  updateLabels(); applyLang();
+}
+function addLineToContact(c, label, qty, price) {
+  c.lines.push({ id: uid(), date: today(), label, qty, price }); c.updated = Date.now();
+  save('tf_contacts', contacts); renderDetail(); toast('✅ ' + label + ' — ' + money(price));
+}
+function addLineManual() {
+  const c = getContact(currentId); if (!c) return;
+  const label = $('dl-label').value.trim(), price = parseFloat($('dl-price').value), qty = c.type === 'bail' ? 1 : (parseInt($('dl-qty').value, 10) || 1);
+  if (!label || isNaN(price) || price < 0) { toast('Entre une désignation et un montant.'); return; }
+  addLineToContact(c, label, qty, price);
+}
+function removeLine(id) { const c = getContact(currentId); if (!c) return; c.lines = c.lines.filter(l => l.id !== id); save('tf_contacts', contacts); renderDetail(); }
+function deleteContact() {
+  const c = getContact(currentId); if (!c) return;
+  if (!confirm((settings.lang === 'en' ? 'Permanently delete "' : 'Supprimer définitivement « ') + c.name + (settings.lang === 'en' ? '"?' : ' » ?'))) return;
+  contacts = contacts.filter(x => x.id !== currentId); save('tf_contacts', contacts); switchView('view-directory');
+}
+function viewContactDoc() {
+  const c = getContact(currentId); if (!c) return;
+  if (!c.lines.length) { toast('Aucune ligne à afficher.'); return; }
+  const bail = c.type === 'bail', tb = $('detail-tva');
+  showDoc({ mode: bail ? 'bail' : 'facture', title: bail ? 'FICHE DE BAIL — REÇUS DE LOYER' : 'FACTURE', num: bail ? '' : nextNum(), date: today(),
+    client: c.name, niu: '', bailleur: c.bailleur, lines: c.lines, tva: tb ? tb.checked : false, issuer: hasIssuer(c.issuer) ? c.issuer : expIssuer });
+}
+function exportContactExcel() {
+  const c = getContact(currentId); if (!c) return;
+  if (!c.lines.length) { toast('Aucune ligne à exporter.'); return; }
+  const bail = c.type === 'bail', rows = [[T(bail ? 'Locataire' : 'Client'), c.name]];
+  if (bail) rows.push([T('Bailleur'), c.bailleur || '']);
+  rows.push([], [T('Date'), T('Désignation'), T('Qté'), T('Prix unitaire'), T('Total')]);
+  c.lines.forEach(l => rows.push([frDate(l.date), l.label, l.qty, l.price, lineTotal(l)]));
+  rows.push([], ['', '', '', T('TOTAL'), sumLines(c.lines)]);
+  exportXlsx((bail ? 'bail-' : 'client-') + c.name, T('Fiche'), rows);
+}
+
+/* ================== DOCUMENT / PDF ================== */
+function showDoc(d) {
+  const s = d.issuer || {}, t = totalsOf(d.lines, d.tva), bail = d.mode === 'bail';
+  const head = bail ? '<tr><th>' + T('Date') + '</th><th>' + T('Désignation') + '</th><th class="r">' + T('Montant') + '</th></tr>'
+    : '<tr><th>' + T('Désignation') + '</th><th class="r">' + T('Qté') + '</th><th class="r">' + T('P.U.') + '</th><th class="r">' + T('Total') + '</th></tr>';
+  const body = d.lines.map(l => bail
+    ? '<tr><td>' + frDate(l.date || d.date) + '</td><td>' + esc(l.label) + '</td><td class="r">' + fmt(lineTotal(l)) + '</td></tr>'
+    : '<tr><td>' + esc(l.label) + '</td><td class="r">' + l.qty + '</td><td class="r">' + fmt(l.price) + '</td><td class="r">' + fmt(lineTotal(l)) + '</td></tr>').join('');
+  $('print-area').innerHTML =
+    '<div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;"><div><h1>' + esc(s.company || 'TchilaFact') + '</h1>' +
+    (s.niu ? '<div>' + T('NIU') + ' : ' + esc(s.niu) + '</div>' : '') + (s.address ? '<div>' + esc(s.address) + '</div>' : '') + (s.phone ? '<div>' + T('Tél') + ' : ' + esc(s.phone) + '</div>' : '') + '</div>' +
+    '<div style="text-align:right;"><strong style="font-size:1.1rem;">' + T(d.title) + '</strong>' + (d.num ? '<div>N° ' + esc(d.num) + '</div>' : '') + '<div>' + T('Date') + ' : ' + frDate(d.date) + '</div></div></div>' +
+    '<hr style="margin:14px 0; border:0; border-top:2px solid #0f766e;">' +
+    '<div><strong>' + T(bail ? 'Locataire' : 'Client') + ' :</strong> ' + esc(d.client) + '</div>' + (d.niu ? '<div><strong>' + T('NIU') + ' :</strong> ' + esc(d.niu) + '</div>' : '') +
+    (bail && d.bailleur ? '<div><strong>' + T('Bailleur') + ' :</strong> ' + esc(d.bailleur) + '</div>' : '') + '<table>' + head + body + '</table>' +
+    '<div class="tot">' + (d.tva ? T('Total HT') + ' : ' + money(t.ht) + '<br>' + T('TVA') + ' (' + rateTxt() + ') : ' + money(t.tva) + '<br>' : '') +
+    '<strong style="font-size:1.15rem;">' + T(d.tva ? 'TOTAL TTC' : 'TOTAL') + ' : ' + money(t.ttc) + '</strong></div>' +
+    (s.footer ? '<p style="margin-top:28px; font-size:.85rem;">' + esc(s.footer) + '</p>' : '');
+  $('doc-overlay').classList.add('open'); $('doc-overlay').scrollTop = 0;
+}
+function closeDoc() { $('doc-overlay').classList.remove('open'); }
+
+/* ================== RÉGLAGES ================== */
+function sel(k, opts) {
+  return '<select onchange="setPref(\'' + k + '\',this.value)">' + opts.map(o => '<option value="' + o[0] + '"' + (String(settings[k]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+}
+function renderSettings() {
+  $('settings-body').innerHTML =
+    '<div class="card"><h2>⚙️ Réglages</h2><div class="muted">Les infos de ton entreprise (NIU, adresse…) se règlent dans Facture Express et dans chaque fiche du répertoire.</div></div>' +
+    '<div class="card"><h3>Apparence</h3><label>Mode</label>' + sel('theme', [['light', 'Clair (jour)'], ['dark', 'Sombre (nuit)'], ['auto', 'Automatique']]) +
+    '<label>Taille du texte</label>' + sel('size', [['normal', 'Normale'], ['large', 'Grande']]) + '</div>' +
+    '<div class="card"><h3>Langue</h3>' + sel('lang', [['fr', 'Français'], ['en', 'English']]) + '</div>' +
+    '<div class="card"><h3>Facturation</h3><label>Devise</label>' + sel('currency', [['FCFA', 'FCFA'], ['EUR', 'EUR'], ['USD', 'USD']]) +
+    '<label>Taux de TVA (%)</label><input type="number" step="0.01" inputmode="decimal" value="' + settings.tva + '" onchange="setPref(\'tva\',parseFloat(this.value)||0)">' +
+    '<label>Préfixe des factures</label><input type="text" maxlength="6" value="' + esc(settings.prefix) + '" onchange="setPref(\'prefix\',this.value.trim()||\'F\')">' +
+    '<div style="margin-top:12px; display:flex; align-items:center; gap:8px;"><input type="checkbox" id="set-deftva" ' + (settings.defTva ? 'checked' : '') + ' onchange="setPref(\'defTva\',this.checked)"><label for="set-deftva" style="margin:0;">TVA activée par défaut</label></div></div>' +
+    '<div class="card"><h3>Données</h3><div class="muted" style="margin-bottom:8px;">Tes données restent dans ce navigateur. Fais une sauvegarde de temps en temps.</div>' +
+    '<button class="btn btn-outline" onclick="backupData()">Télécharger la sauvegarde</button><label>Restaurer une sauvegarde</label><input type="file" accept="application/json,.json" onchange="restoreData(event)"></div>';
+  applyLang();
+}
+function backupData() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ contacts, settings, counter, expIssuer }, null, 2)], { type: 'application/json' }));
+  a.download = 'tchilafact-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+}
+function restoreData(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result); if (!Array.isArray(d.contacts)) throw 0;
+      if (!confirm(settings.lang === 'en' ? 'Replace all current data with this backup?' : 'Remplacer toutes tes données actuelles par cette sauvegarde ?')) return;
+      contacts = d.contacts; counter = d.counter || 0; expIssuer = d.expIssuer || {}; settings = Object.assign({}, DEFAULTS, d.settings || {});
+      save('tf_contacts', contacts); save('tf_counter', counter); save('tf_issuer_express', expIssuer); save('tf_prefs', settings);
+      $('exp-issuer').innerHTML = ''; toast('Sauvegarde restaurée ✅'); refreshAll();
+    } catch (e) { alert(T('Fichier de sauvegarde invalide.')); }
+  };
+  r.readAsText(f);
+}
+
+/* ================== DÉMARRAGE ================== */
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (settings.theme === 'auto') applyTheme(); });
+refreshAll();
+</script>
+</body>
+</html>
